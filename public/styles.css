@@ -238,7 +238,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .pager__num { font-size: 13px; font-weight: 500; color: var(--ink-3); min-width: 54px; text-align: center; font-variant-numeric: tabular-nums; }
 
 .tabbar {
-  display: grid; grid-template-columns: repeat(4, 1fr); align-items: end; gap: 4px;
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; gap: 4px;
   padding: 6px 10px calc(8px + var(--safe-bottom)); background: rgba(255,255,255,.85);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
 }
@@ -355,3 +355,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .part__head.is-single { display: none; }
 .add-part { width: 100%; border-style: dashed; background: transparent; }
 .add-part .hint { font-weight: 500; }
+
+/* ---------- Dinner picker ---------- */
+.dinner-panel { display: grid; gap: 14px; }
+.dinner-panel .menu__title, .dinner-panel .field__label { text-align: center; margin: 0; }
+.dinner-panel .chip-pick { justify-content: center; }
+.dinner-card { background: var(--surface); border-radius: 18px; padding: 20px 16px; text-align: center; display: grid; gap: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+.dinner-card__name { font-family: var(--display); font-size: 30px; line-height: 1.15; }
+.dinner-card__meta { font-size: 14px; color: var(--ink-2); }
+.dinner-card .btn--wide { margin-top: 10px; }
+.dinner-card .menu__row { margin-top: 2px; }

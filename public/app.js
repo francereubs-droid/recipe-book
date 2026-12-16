@@ -850,6 +850,75 @@
     try { await write({ action: "delete", id }); toast("Recipe deleted"); } catch {}
   }
 
+  // ---------- dinner picker ----------
+  // Picks a main you haven't cooked lately that fits the time you've got.
+  // "Cooking this" is remembered on this phone only, per book.
+  const DINNER_CATS = ["mains", "soups"];
+  const DAY = 864e5;
+  let dinnerMin = LS.get("dinnerMin", 0);
+  let dinnerSkip = [];
+  let dinnerCur = null;
+  const cookedKey = () => "cooked:" + state.code;
+  const totalTime = (r) => (r.prep == null && r.cook == null ? null : (r.prep || 0) + (r.cook || 0));
+  function dinnerPool() {
+    const cooked = LS.get(cookedKey(), {});
+    return state.recipes.filter((r) => DINNER_CATS.includes(String(r.category).toLowerCase())).map((r) => {
+      const t = totalTime(r);
+      const days = cooked[r.id] ? (Date.now() - cooked[r.id]) / DAY : null;
+      return { r, t, days };
+    });
+  }
+  function pickDinner() {
+    const pool = dinnerPool();
+    if (!pool.length) { dinnerCur = null; return "none"; }
+    let fits = pool.filter((m) => !dinnerMin || m.t == null || m.t <= dinnerMin);
+    if (!fits.length) { dinnerCur = null; return "notime"; }
+    let fresh = fits.filter((m) => m.days == null || m.days >= 2);
+    if (!fresh.length) fresh = fits;
+    let left = fresh.filter((m) => !dinnerSkip.includes(m.r.id));
+    if (!left.length) { dinnerSkip = []; left = fresh.filter((m) => m.r.id !== dinnerCur?.r.id); if (!left.length) left = fresh; }
+    const scored = left.map((m) => {
+      const d = m.days == null ? 30 : Math.min(m.days, 30);
+      let score = d - (m.days != null && m.days < 7 ? 20 : 0) + Math.random() * 6;
+      if (dinnerMin && m.t != null) score += ((dinnerMin - m.t) / dinnerMin) * 4;
+      return { m, score };
+    }).sort((a, b) => b.score - a.score);
+    const top = scored.slice(0, 3);
+    dinnerCur = top[Math.floor(Math.random() * top.length)].m;
+    dinnerSkip.push(dinnerCur.r.id);
+    return "ok";
+  }
+  function renderDinner(result) {
+    $$("#dinnerTimes button").forEach((b) => b.classList.toggle("is-on", +b.dataset.min === dinnerMin));
+    const box = $("#dinnerPick");
+    $("#dinnerHint").textContent = "Picks from Mains and Soups. Skips anything you've cooked in the last 2 days.";
+    if (result === "none") {
+      box.innerHTML = `<div class="dinner-card"><p class="dinner-card__meta">Add some recipes to Mains or Soups and they'll show up here.</p></div>`;
+      return;
+    }
+    if (result === "notime") {
+      box.innerHTML = `<div class="dinner-card"><p class="dinner-card__meta">Nothing fits in ${dinnerMin} min. Try a longer time.</p></div>`;
+      return;
+    }
+    const { r, t, days } = dinnerCur;
+    const when = days == null ? "Not cooked yet" : days < 1 ? "Cooked today" : `Cooked ${Math.round(days)} day${Math.round(days) === 1 ? "" : "s"} ago`;
+    const meta = [t != null ? `${t} min` : "Time not set", when].join(" · ");
+    box.innerHTML = `<div class="dinner-card" style="${catStyle(r.category)}">
+      <div class="dinner-card__name">${esc(r.name)}</div>
+      <div class="dinner-card__meta">${esc(meta)}</div>
+      <button class="btn btn--primary btn--wide" data-action="goto" data-key="r:${r.id}">Open recipe</button>
+      <div class="menu__row">
+        <button class="btn" data-action="dinner-again">Another</button>
+        <button class="btn" data-action="dinner-cook">Cooking this</button>
+      </div>
+    </div>`;
+  }
+  function openDinner() {
+    dinnerSkip = [];
+    renderDinner(pickDinner());
+    openSheet("dinnerSheet");
+  }
+
   // ---------- timers ----------
   let timers = LS.get("timers", []);
   let setterSec = 300;
@@ -1054,6 +1123,21 @@
       }
       case "switch-book": closeSheets(); openBook(el.dataset.code); break;
       case "new-book": showWelcome(); break;
+      case "dinner": openDinner(); break;
+      case "dinner-time": dinnerMin = +el.dataset.min; LS.set("dinnerMin", dinnerMin); dinnerSkip = []; renderDinner(pickDinner()); break;
+      case "dinner-again": renderDinner(pickDinner()); break;
+      case "dinner-cook": {
+        if (!dinnerCur) break;
+        const cooked = LS.get(cookedKey(), {});
+        cooked[dinnerCur.r.id] = Date.now();
+        LS.set(cookedKey(), cooked);
+        toast(`Enjoy your ${dinnerCur.r.name}`);
+        const key = `r:${dinnerCur.r.id}`;
+        const i = pageIndex(key);
+        closeSheets();
+        if (i >= 0) setTimeout(() => jumpTo(i), 120);
+        break;
+      }
       case "timers": unlockAudio(); renderSetter(); renderTimerList(); openSheet("timerSheet"); break;
       case "t-adj": setterSec = clamp(setterSec + +el.dataset.d, 0, 6 * 3600); renderSetter(); break;
       case "t-set": setterSec = +el.dataset.s; renderSetter(); break;

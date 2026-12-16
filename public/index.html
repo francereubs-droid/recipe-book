@@ -93,6 +93,10 @@
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
         <span>Add</span>
       </button>
+      <button class="tabbar__btn" data-action="dinner">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M3 4v5a2 2 0 0 0 2 2v9M5 4v5M21 4c-1.5 0-2.5 2-2.5 5s1 3 2.5 3v8"/></svg>
+        <span>Dinner</span>
+      </button>
       <button class="tabbar__btn" id="timerBtn" data-action="timers">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>
         <span id="timerBtnText">Timer</span>
@@ -186,6 +190,23 @@
       <button class="btn btn--primary btn--wide" data-action="t-start">Start</button>
       <ul class="timer-list" id="timerList"></ul>
       <p class="menu__hint center">Keep the app open for the alarm to ring.</p>
+    </div>
+  </section>
+
+  <section class="sheet" id="dinnerSheet" hidden aria-label="What's for dinner">
+    <div class="sheet__grab"></div>
+    <div class="dinner-panel">
+      <h2 class="menu__title">What's for dinner?</h2>
+      <p class="field__label">How long have you got?</p>
+      <div class="chip-pick" id="dinnerTimes">
+        <button data-action="dinner-time" data-min="20">20 min</button>
+        <button data-action="dinner-time" data-min="30">30 min</button>
+        <button data-action="dinner-time" data-min="45">45 min</button>
+        <button data-action="dinner-time" data-min="60">1 hr</button>
+        <button data-action="dinner-time" data-min="0">Any</button>
+      </div>
+      <div id="dinnerPick"></div>
+      <p class="menu__hint center" id="dinnerHint"></p>
     </div>
   </section>
 

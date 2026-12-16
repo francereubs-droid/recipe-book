@@ -365,3 +365,4 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .dinner-card__meta { font-size: 14px; color: var(--ink-2); }
 .dinner-card .btn--wide { margin-top: 10px; }
 .dinner-card .menu__row { margin-top: 2px; }
+.dinner-card .link-btn { justify-self: center; margin-top: 4px; font-size: 14px; }

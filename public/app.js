@@ -787,6 +787,9 @@
     f.serves.value = recipe?.serves ?? "";
     f.prep.value = recipe?.prep ?? "";
     f.cook.value = recipe?.cook ?? "";
+    const guess = recipe ? suggestTimes(recipe) : null;
+    f.prep.placeholder = guess ? `${guess.prep} (suggested)` : "15";
+    f.cook.placeholder = guess ? `${guess.cook} (suggested)` : "30";
     $("#parts").innerHTML = "";
     (recipe ? recipeParts(recipe) : [{ title: "", ingredients: [], method: [] }]).forEach(addPartEditor);
     f.notes.value = recipe?.notes || "";
@@ -859,7 +862,29 @@
   let dinnerSkip = [];
   let dinnerCur = null;
   const cookedKey = () => "cooked:" + state.code;
-  const totalTime = (r) => (r.prep == null && r.cook == null ? null : (r.prep || 0) + (r.cook || 0));
+  // Rough prep/cook guess for recipes without times: cook = the times written
+  // in the method; prep = about 1.5 min per ingredient. Rounded to 5 min.
+  function suggestTimes(r) {
+    const r5 = (n) => Math.max(5, Math.round(n / 5) * 5);
+    let mins = 0;
+    for (const step of r.method || []) {
+      for (const m of String(step).matchAll(TIME_RE)) {
+        const v = parseFloat(String(m[2] || m[1]).replace(",", "."));
+        const u = m[3].toLowerCase();
+        mins += u.startsWith("h") ? v * 60 : u.startsWith("s") ? v / 60 : v;
+      }
+    }
+    const isMeal = DINNER_CATS.includes(String(r.category).toLowerCase());
+    const cook = Math.min(r5(mins || (isMeal ? 25 : 15)), 360);
+    const prep = Math.min(r5((r.ingredients || []).length * 1.5 + 3), 45);
+    return { prep, cook };
+  }
+  const totalTime = (r) => {
+    if (r.prep != null || r.cook != null) return (r.prep || 0) + (r.cook || 0);
+    const g = suggestTimes(r);
+    return g.prep + g.cook;
+  };
+  const hasTimes = (r) => r.prep != null || r.cook != null;
   function dinnerPool() {
     const cooked = LS.get(cookedKey(), {});
     return state.recipes.filter((r) => DINNER_CATS.includes(String(r.category).toLowerCase())).map((r) => {
@@ -902,7 +927,7 @@
     }
     const { r, t, days } = dinnerCur;
     const when = days == null ? "Not cooked yet" : days < 1 ? "Cooked today" : `Cooked ${Math.round(days)} day${Math.round(days) === 1 ? "" : "s"} ago`;
-    const meta = [t != null ? `${t} min` : "Time not set", when].join(" · ");
+    const meta = [hasTimes(r) ? `${t} min` : `About ${t} min (guess)`, when].join(" · ");
     box.innerHTML = `<div class="dinner-card" style="${catStyle(r.category)}">
       <div class="dinner-card__name">${esc(r.name)}</div>
       <div class="dinner-card__meta">${esc(meta)}</div>
@@ -911,7 +936,23 @@
         <button class="btn" data-action="dinner-again">Another</button>
         <button class="btn" data-action="dinner-cook">Cooking this</button>
       </div>
+      <button class="link-btn" data-action="dinner-edit">Edit times</button>
     </div>`;
+  }
+  async function fillTimes() {
+    const missing = state.recipes.filter((r) => r.prep == null || r.cook == null);
+    if (!missing.length) { toast("Every recipe already has times"); return; }
+    if (!confirm(`Add suggested prep and cook times to ${missing.length} recipe${missing.length === 1 ? "" : "s"}? Times you've already set are kept, and you can change any of them with Edit.`)) return;
+    closeSheets();
+    let done = 0;
+    for (const r of missing) {
+      const g = suggestTimes(r);
+      const recipe = { ...r, prep: r.prep ?? g.prep, cook: r.cook ?? g.cook };
+      try { await write({ action: "save", recipe }); done++; } catch { break; }
+    }
+    state.version = null;
+    pull();
+    toast(`Added times to ${done} recipe${done === 1 ? "" : "s"}`, 3000);
   }
   function openDinner() {
     dinnerSkip = [];
@@ -1124,6 +1165,14 @@
       case "switch-book": closeSheets(); openBook(el.dataset.code); break;
       case "new-book": showWelcome(); break;
       case "dinner": openDinner(); break;
+      case "dinner-edit": {
+        if (!dinnerCur) break;
+        const r = dinnerCur.r;
+        closeSheets();
+        setTimeout(() => { openEditor(r); setTimeout(() => $("#editForm").prep.focus(), 350); }, 150);
+        break;
+      }
+      case "fill-times": fillTimes(); break;
       case "dinner-time": dinnerMin = +el.dataset.min; LS.set("dinnerMin", dinnerMin); dinnerSkip = []; renderDinner(pickDinner()); break;
       case "dinner-again": renderDinner(pickDinner()); break;
       case "dinner-cook": {

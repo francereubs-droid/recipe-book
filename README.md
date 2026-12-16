@@ -8,7 +8,7 @@ A shared, book-style recipe app for your phone.
 - Add recipes by typing ingredients naturally, one per line ("200 g flour", "2 eggs", "1-2 tbsp cornflour")
 - Split a recipe into parts (e.g. Cake + Icing), each with its own ingredients and method
 - Categories as coloured chips, a contents page, and name search — tapping any of these jumps straight to the page
-- **Dinner** button: tell it how long you've got and it picks a Main or Soup you haven't cooked lately. Tap *Another* to re-pick, or *Cooking this* to log it (remembered on that phone) and open the recipe
+- **Dinner** button: tell it how long you've got and it picks a Main or Soup you haven't cooked lately. Tap *Another* to re-pick, or *Cooking this* to log it (remembered on that phone) and open the recipe. Recipes without times get a rough guess; *Share → Fill in missing prep and cook times* saves suggested times to every recipe that's missing them
 - Built-in kitchen timer, plus tap-to-start timers on any time in a method ("bake 25 min")
 - Installable to your home screen
 
